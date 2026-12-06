@@ -130,13 +130,20 @@ def bezier(p0, p1, p2, t):
     return tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2))
 
 
+FIRST = 0   # first week that has contributions (set in render)
+
+
 def camera_at(t, weeks):
     street = 4.0                                   # the street between rows 3 and 4
-    end_x = weeks * 0.45
-    overview_pos, overview_tgt = (weeks * 0.12, 40.0, 64.0), (weeks * 0.5, -1.5, 3.5)
+    start_x = max(-5.0, FIRST - 6.0)               # fly where the buildings are
+    end_x = min(start_x + weeks * 0.45 + 5, weeks - 10.0)
+    span = weeks - max(0, FIRST - 2)                # frame just the part with buildings
+    mid = weeks - span / 2
+    overview_pos, overview_tgt = (mid - weeks * 0.38, 40.0, 64.0), (mid - span * 0.4 * (1 - span / weeks), -1.5 + 4.5 * (1 - span / weeks), 3.5)
+    end_zoom = 2.55 * min(1.35, (weeks / (span + 6)) ** 0.5)
     if t < FLIGHT:
         k = smooth(t / FLIGHT) * 0.85 + (t / FLIGHT) * 0.15
-        x = -5 + (end_x + 5) * k
+        x = start_x + (end_x - start_x) * k
         sway = 0.08 * math.sin(t * 2.1)
         return Camera((x, 0.45 + 0.15 * k, street + sway), (x + 6, 0.9 + 0.5 * k, street - 0.3))
     k = smooth((t - FLIGHT) / CRANE)
@@ -145,12 +152,12 @@ def camera_at(t, weeks):
     ctrl = (end_x + 22, 16.0, 34.0)               # swing out to the front-right, then left
     pos = bezier(start_pos, ctrl, overview_pos, k)
     tgt = lerp(start_tgt, overview_tgt, k)
-    return Camera(pos, tgt, FOV + (2.55 - FOV) * smooth((t - FLIGHT - CRANE * 0.3) / (CRANE * 0.7)))
+    return Camera(pos, tgt, FOV + (end_zoom - FOV) * smooth((t - FLIGHT - CRANE * 0.3) / (CRANE * 0.7)))
 
 
 def rise(t, w, weeks):
     """0..1 progress of week w's buildings: a wave that runs just ahead of the camera."""
-    start = 0.1 + w * ((FLIGHT + CRANE * 0.6) / weeks)
+    start = 0.1 + max(0, w - FIRST) * ((FLIGHT + CRANE * 0.6) / max(1, weeks - FIRST))
     return ease_out((t - start) / 0.9)
 
 
@@ -222,7 +229,9 @@ def frame(t, days, max_c, weeks, username, total, fonts):
 
 
 def render(username, total, days, out):
+    global FIRST
     weeks = max(w for w, *_ in days) + 1
+    FIRST = min((w for w, _, c, _ in days if c), default=0)
     max_c = max(c for *_, c, _ in days) or 1
     fonts = (load_font(22, bold=True), load_font(14))
     duration = FLIGHT + CRANE + OUTRO
