@@ -2,11 +2,11 @@ name: Contribution city
 
 on:
   schedule:
-    - cron: "0 0 * * *"   # every day at midnight UTC
+    - cron: "17 * * * *"  # every hour, so the live site stays fresh
   workflow_dispatch:       # lets you run it by hand from the Actions tab
   push:
     branches: [main]
-    paths: [cinematic.py, inventory.py, .github/workflows/skyline.yml]
+    paths: [cinematic.py, inventory.py, data.py, .github/workflows/skyline.yml]
 
 permissions:
   contents: write
@@ -20,6 +20,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow
+      - name: Save data for the live site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python data.py "${{ github.repository_owner }}" docs/data.json
       - name: Film the city
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -32,6 +36,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add dist
+          git add dist docs/data.json
           git commit -m "Update contribution city" || echo "No changes"
           git pull --rebase && git push
