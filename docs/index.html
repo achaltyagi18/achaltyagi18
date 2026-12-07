@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribution City</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%222%22 y=%227%22 width=%223%22 height=%229%22 fill=%22%2326a641%22/%3E%3Crect x=%226.5%22 y=%222%22 width=%223%22 height=%2214%22 fill=%22%2339d353%22/%3E%3Crect x=%2211%22 y=%225%22 width=%223%22 height=%2211%22 fill=%22%23a371f7%22/%3E%3C/svg%3E">
+<meta name="description" content="A live 3D city built from my GitHub contributions.">
+<style>
+  :root { --text: #e6edf3; --sub: #8b949e; --line: #30363d; --purple: #a371f7; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #04060a; overflow: hidden; color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #intro { z-index: 5; pointer-events: none; }
+  .bar { position: fixed; left: 0; right: 0; height: 11vh; background: #000; z-index: 6; pointer-events: none; }
+  #barTop { top: 0; } #barBot { bottom: 0; }
+
+  #hud { position: fixed; top: 22px; left: 26px; z-index: 7; opacity: 0; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: clamp(18px, 2.4vw, 26px); letter-spacing: .5px; }
+  #hud p { margin: 6px 0 0; color: var(--sub); font-size: clamp(12px, 1.4vw, 15px); }
+  #live { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; color: var(--sub); }
+  #live i { width: 8px; height: 8px; border-radius: 50%; background: #39d353; box-shadow: 0 0 8px #39d353;
+    animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  #hint { position: fixed; top: 24px; right: 26px; z-index: 7; color: var(--sub); font-size: 12px; text-align: right;
+    opacity: 0; transition: opacity .8s; line-height: 1.7; pointer-events: none; }
+
+  .controls { position: fixed; bottom: 22px; left: 26px; z-index: 8; display: flex; gap: 10px; opacity: 0;
+    transition: opacity .6s; }
+  .show { opacity: 1 !important; pointer-events: auto !important; }
+  button, .btn { font: inherit; font-size: 13px; color: var(--text); background: rgba(22, 27, 34, .8);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; text-decoration: none;
+    backdrop-filter: blur(6px); transition: border-color .2s, background .2s; }
+  button:hover, .btn:hover { border-color: var(--purple); background: rgba(40, 30, 70, .8); }
+  #skip { position: fixed; bottom: calc(11vh + 14px); right: 26px; z-index: 9; }
+
+  #tip { position: fixed; z-index: 10; pointer-events: none; background: rgba(13, 17, 23, .92); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 11px; font-size: 12px; white-space: nowrap; display: none; }
+  #tip b { color: #39d353; }
+
+  /* ---- inventory ---- */
+  #inv { position: fixed; left: 50%; bottom: 76px; z-index: 8; width: min(760px, calc(100vw - 28px));
+    max-height: 46vh; overflow-y: auto; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    transition: transform .45s cubic-bezier(.2, 1.4, .4, 1), opacity .3s;
+    background: rgba(13, 17, 23, .9); border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px 18px;
+    backdrop-filter: blur(8px); }
+  #inv.open { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  #inv header { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid #21262d; padding-bottom: 10px; margin-bottom: 14px; }
+  #inv header h2 { margin: 0; font-size: 18px; letter-spacing: 3px; }
+  #inv header span { color: var(--sub); font-size: 12px; }
+  #inv header .count { margin-left: auto; }
+  #inv header button { padding: 2px 9px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .slot { height: 122px; border: 1px dashed #21262d; border-radius: 10px; background: #0b0f15; }
+  .item { position: relative; display: flex; flex-direction: column; align-items: center; height: 122px; overflow: hidden;
+    border: 2px solid var(--rc); border-radius: 10px; color: var(--text); text-decoration: none;
+    background: radial-gradient(circle at 50% 35%, #1c2230, #11151c); box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--rc) 25%, transparent);
+    opacity: 0; transform: scale(.2) translateY(30px); transition: box-shadow .2s; }
+  #inv.open .item { animation: pop .55s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+  .item:hover { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--rc) 45%, transparent), 0 0 18px color-mix(in srgb, var(--rc) 55%, transparent); }
+  @keyframes pop { 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  .item::after { content: ""; position: absolute; inset: 0; background: var(--rc); opacity: 0; pointer-events: none; }
+  #inv.open .item::after { animation: flash .7s ease-out; animation-delay: inherit; }
+  @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  .item .lang { position: absolute; top: 6px; left: 8px; font-size: 9px; color: var(--sub); }
+  .item .stars { position: absolute; top: 6px; right: 8px; font-size: 10px; color: #e3b341; }
+  .gem { margin-top: 20px; width: 44px; height: 48px; display: grid; place-items: center; background: var(--lc);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); font-size: 14px; font-weight: 700;
+    filter: drop-shadow(0 0 6px var(--lc)); animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  .item .name { margin-top: 14px; font-size: 11.5px; font-weight: 700; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .rar { margin-top: 4px; font-size: 8.5px; letter-spacing: 1.5px; color: var(--rc); }
+  .legendary .shine { position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 3.2s ease-in-out infinite; }
+  @keyframes shine { 0%, 55% { left: -80px; } 100% { left: 140%; } }
+  #invMsg { color: var(--sub); font-size: 12px; margin: 4px 0 0; }
+
+  @media (max-width: 600px) {
+    #hint { display: none; }
+    #inv { bottom: 66px; max-height: 52vh; }
+    .controls { left: 14px; bottom: 14px; }
+    #hud { left: 16px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="intro"></canvas>
+<div class="bar" id="barTop"></div><div class="bar" id="barBot"></div>
+
+<div id="hud">
+  <h1 id="title">Contribution city</h1>
+  <p id="total"></p>
+  <div id="live"><i></i><span id="updated">live from GitHub</span></div>
+</div>
+<div id="hint">drag to orbit · scroll to zoom<br>hover a building to see the day<br>click it to open that day on GitHub</div>
+
+<button id="skip">Skip ›</button>
+<div class="controls" id="controls">
+  <button id="replay">↻ Replay</button>
+  <button id="invBtn">🎒 Inventory</button>
+  <a class="btn" id="ghLink" href="https://github.com" target="_blank" rel="noopener">GitHub ↗</a>
+</div>
+
+<section id="inv" aria-label="Repository inventory">
+  <header><h2>INVENTORY</h2><span id="invUser"></span><span class="count" id="invCount"></span>
+    <button id="invClose" aria-label="Close inventory">✕</button></header>
+  <div class="grid" id="grid"></div>
+  <p id="invMsg"></p>
+</section>
+
+<div id="tip"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------------------------------------------------------------- settings
+const INTRO = 4.2, FLIGHT = 3.4, CRANE = 3.2;      // seconds, same timing as the GIF
+const MAX_H = 7, SIZE = 0.62, FOV = 1.15;
+const LEVELS = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+const EMPTY = '#161b22', GROUND = '#0b0f14', FOG = '#0e1618', SKY = '#04060a';
+const $ = id => document.getElementById(id);
+const clamp01 = t => Math.min(1, Math.max(0, t));
+const smooth = t => (t = clamp01(t), t * t * (3 - 2 * t));
+const easeOut = t => 1 - (1 - clamp01(t)) ** 3;
+const lerp3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const bezier = (p0, p1, p2, t) => p0.map((a, i) => (1 - t) ** 2 * a + 2 * (1 - t) * t * p1[i] + t * t * p2[i]);
+
+// ---------------------------------------------------------------- data
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const weeks = [], start = new Date(Date.UTC(2025, 11, 7));
+  for (let w = 0; w < 53; w++) {
+    const wk = [];
+    for (let d = 0; d < 7; d++) {
+      const busy = .5 + .5 * Math.sin(w / 6);
+      const c = rnd() > .35 + .5 * busy ? 0 : Math.floor(-Math.log(1 - rnd()) * (2 + 9 * busy));
+      const date = new Date(start.getTime() + (w * 7 + d) * 864e5).toISOString().slice(0, 10);
+      wk.push([date, c, c ? Math.min(4, 1 + Math.floor(c / 4)) : 0]);
+    }
+    weeks.push(wk);
+  }
+  const user = location.hostname.endsWith('github.io') ? location.hostname.split('.')[0] : 'demo';
+  return { user, total: weeks.flat().reduce((s, d) => s + d[1], 0), weeks, demo: true };
+}
+
+async function loadData() {
+  try {
+    const r = await fetch('data.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch { return demoData(); }
+}
+
+const data = await loadData();
+const USER = new URLSearchParams(location.search).get('user') || data.user;   // ?user= previews someone else
+const days = [];
+data.weeks.forEach((wk, w) => wk.forEach(([date, c, l]) =>
+  days.push({ w, d: new Date(date + 'T00:00:00Z').getUTCDay(), c, l, date })));
+const WEEKS = data.weeks.length;
+const FIRST = days.some(d => d.c) ? Math.min(...days.filter(d => d.c).map(d => d.w)) : 0;
+const MAXC = Math.max(1, ...days.map(d => d.c));
+
+document.title = `${USER} · contribution city`;
+$('title').textContent = `${USER}'s contribution city`;
+$('total').textContent = `${data.total.toLocaleString()} contributions in the last year`;
+$('invUser').textContent = `${USER}'s repositories`;
+$('ghLink').href = `https://github.com/${USER}`;
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 6e4);
+  return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+}
+const setUpdated = () => $('updated').textContent =
+  data.demo ? 'demo data (no data.json yet)' : `live · updated ${ago(data.updated)}`;
+setUpdated(); setInterval(setUpdated, 30e3);
+
+// ---------------------------------------------------------------- 3D scene
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(FOG, 12, 200);
+{ // sky: dark at the top, foggy teal near the horizon
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const g = c.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, SKY); grad.addColorStop(1, FOG); g.fillStyle = grad; g.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;
+}
+const camera = new THREE.PerspectiveCamera(50, 1, .05, 3000);
+
+scene.add(new THREE.HemisphereLight(0x9aa8ff, 0x0b0f14, .6));
+const sun = new THREE.DirectionalLight(0xdfe8ff, 1.5); sun.position.set(-50, 90, 60); scene.add(sun);
+const purpleGlow = new THREE.PointLight(0xa371f7, 0, 80, 1.2); scene.add(purpleGlow);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000),
+  new THREE.MeshStandardMaterial({ color: GROUND, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const grid = new THREE.GridHelper(400, 400, 0x16202a, 0x16202a);
+grid.position.y = .003; grid.material.transparent = true; grid.material.opacity = .55; scene.add(grid);
+
+{ // stars far above the fog
+  const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, e = .08 + Math.random() * 1.3, r = 900;
+    pos.set([Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8b9bc8, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: .7 })));
+}
+
+const active = days.filter(d => d.c);
+const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, .5, 0);
+const boxMat = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .2 });
+boxMat.onBeforeCompile = sh => {          // lit windows, floor by floor, that glow through the bloom
+  sh.vertexShader = 'varying vec3 vWPos; varying vec3 vLoc; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <project_vertex>',
+    `#include <project_vertex>
+     vWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vLoc = transformed;
+     vWN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);`);
+  sh.fragmentShader = 'varying vec3 vWPos; varying vec3 vLoc; varying vec3 vWN;\n' +
+    'float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' +
+    sh.fragmentShader.replace('#include <emissivemap_fragment>',
+    `#include <emissivemap_fragment>
+     float win = 0.0;
+     if (abs(vWN.y) < 0.5 && vWPos.y > 0.12) {
+       float u = (abs(vWN.x) > 0.5 ? vLoc.z : vLoc.x) + 0.5;
+       float col = floor(u * 3.0), fy = vWPos.y / 0.3, row = floor(fy);
+       float inside = step(0.22, fract(u * 3.0)) * step(fract(u * 3.0), 0.78) * step(0.3, fract(fy)) * step(fract(fy), 0.72);
+       float lit = step(0.42, hash(vec3(col + vWN.x * 5.0, row, floor(vWPos.x) * 7.0 + floor(vWPos.z) + vWN.z * 3.0)));
+       win = inside * lit;
+     }
+     totalEmissiveRadiance += diffuseColor.rgb * (0.1 + 1.6 * win) + vec3(0.05, 0.08, 0.06) * win;`);
+};
+const buildings = new THREE.InstancedMesh(boxGeo, boxMat, Math.max(1, active.length));
+buildings.count = active.length; scene.add(buildings);
+const tileGeo = new THREE.PlaneGeometry(SIZE, SIZE); tileGeo.rotateX(-Math.PI / 2);
+const tiles = new THREE.InstancedMesh(tileGeo, new THREE.MeshBasicMaterial(), days.length); scene.add(tiles);
+
+const tmpM = new THREE.Matrix4(), tmpC = new THREE.Color();
+const colors = LEVELS.map(c => new THREE.Color(c)), emptyC = new THREE.Color(EMPTY), hiC = new THREE.Color('#ffffff');
+days.forEach((d, i) => {
+  tmpM.makeTranslation(d.w + .5, .012, d.d + .5); tiles.setMatrixAt(i, tmpM); tiles.setColorAt(i, emptyC);
+});
+active.forEach((d, i) => buildings.setColorAt(i, colors[d.l]));
+let hovered = -1;
+
+function rise(t, w) {
+  const start = .1 + Math.max(0, w - FIRST) * ((FLIGHT + CRANE * .6) / Math.max(1, WEEKS - FIRST));
+  return easeOut((t - start) / .9);
+}
+function updateCity(t) {
+  active.forEach((d, i) => {
+    const p = rise(t, d.w);
+    const h = (.25 + (MAX_H - .25) * (d.c / MAXC) ** .8) * p;
+    tmpM.makeScale(SIZE, Math.max(h, 1e-4), SIZE).setPosition(d.w + .5, 0, d.d + .5);
+    buildings.setMatrixAt(i, tmpM);
+  });
+  days.forEach((d, i) => tiles.setColorAt(i, d.c && rise(t, d.w) > 0 ? tmpC.copy(colors[d.l]).multiplyScalar(.6) : emptyC));
+  buildings.instanceMatrix.needsUpdate = true; tiles.instanceColor.needsUpdate = true;
+  buildings.computeBoundingSphere();
+}
+
+// ---------------------------------------------------------------- camera path (same shot as the GIF)
+const STREET = 4, startX = Math.max(-5, FIRST - 6), endX = Math.min(startX + WEEKS * .45 + 5, WEEKS - 10);
+const SPAN = WEEKS - Math.max(0, FIRST - 2), MID = WEEKS - SPAN / 2;
+const OV_POS = [MID - WEEKS * .38, 40, 64];
+const OV_TGT = [MID - SPAN * .4 * (1 - SPAN / WEEKS), -1.5 + 4.5 * (1 - SPAN / WEEKS), 3.5];
+const END_ZOOM = 2.55 * Math.min(1.35, Math.sqrt(WEEKS / (SPAN + 6)));
+function cameraAt(t) {
+  if (t < FLIGHT) {
+    const k = smooth(t / FLIGHT) * .85 + (t / FLIGHT) * .15, x = startX + (endX - startX) * k;
+    return { pos: [x, .45 + .15 * k, STREET + .08 * Math.sin(t * 2.1)], tgt: [x + 6, .9 + .5 * k, STREET - .3], zoom: FOV };
+  }
+  const k = smooth((t - FLIGHT) / CRANE);
+  return {
+    pos: bezier([endX, .6, STREET], [endX + 22, 16, 34], OV_POS, k),
+    tgt: lerp3([endX + 6, 1.4, STREET - .3], OV_TGT, k),
+    zoom: FOV + (END_ZOOM - FOV) * smooth((t - FLIGHT - CRANE * .3) / (CRANE * .7)),
+  };
+}
+let zoom = FOV;
+function applyFov() {   // the GIF's "zoom" is a horizontal focal length; keep the same width on any screen
+  const v = Math.min((1 / zoom) / camera.aspect, Math.tan(THREE.MathUtils.degToRad(55)));
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(v)); camera.updateProjectionMatrix();
+}
+
+const controls = new OrbitControls(camera, canvas);
+controls.enabled = false; controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - .04;
+controls.minDistance = 6; controls.maxDistance = 160; controls.autoRotateSpeed = .35;
+controls.addEventListener('start', () => controls.autoRotate = false);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .75, .45, .42); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------------------------------------------------------------- intro (2D, drawn over the 3D canvas)
+const ic = $('intro'), ctx = ic.getContext('2d');
+const BLUE = [60, 150, 255], RED = [255, 60, 70], PURPLE = [170, 70, 255];
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const sc = (c, f) => c.map(x => Math.min(255, x * f));
+const dust = Array.from({ length: 90 }, () => [Math.random(), Math.random(), 4 + Math.random() * 10]);
+const sparkAng = Array.from({ length: 26 }, () => Math.random() * 6.28);
+let IW = 1, IH = 1;
+
+function sorcerer(cx, base, s, fill, detailed) {   // original masked sorcerer, same shapes as the GIF
+  const col = k => detailed ? { coat: [20, 17, 34], trim: [52, 36, 92], collar: [28, 22, 46], skin: [58, 48, 66],
+    hair: [30, 18, 48], hairHi: [58, 44, 110], mask: [34, 34, 52], seam: [150, 90, 255] }[k] : fill;
+  const P = ([x, y]) => [cx + x * s, base + y * s];
+  const poly = (pts, c) => { ctx.beginPath(); pts.map(P).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fillStyle = rgb(c); ctx.fill(); };
+  const line = (pts, c, w) => { ctx.beginPath(); pts.map(P).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.strokeStyle = rgb(c); ctx.lineWidth = Math.max(1, w * s); ctx.stroke(); };
+  poly([[-68, 0], [-54, -78], [-40, -112], [40, -112], [54, -78], [68, 0]], col('coat'));
+  poly([[-36, -104], [-76, -86], [-90, -70], [-82, -63], [-60, -77], [-32, -88]], col('coat'));
+  poly([[36, -104], [76, -86], [90, -70], [82, -63], [60, -77], [32, -88]], col('coat'));
+  if (detailed) line([[0, -110], [0, 0]], col('trim'), 2);
+  poly([[-30, -110], [-34, -146], [-20, -138], [0, -130], [20, -138], [34, -146], [30, -110]], col('collar'));
+  ctx.beginPath(); ctx.ellipse(cx, base - 152 * s, 16 * s, 20 * s, 0, 0, 7); ctx.fillStyle = rgb(col('skin')); ctx.fill();
+  poly([[-16, -152], [16, -152], [15, -142], [8, -134], [0, -131], [-8, -134], [-15, -142]], col('mask'));
+  if (detailed) {
+    line([[-16, -151], [16, -151]], col('seam'), 1.5);
+    for (const vx of [-7, 0, 7]) line([[vx, -146], [vx, -138]], [70, 60, 100], 1);
+  }
+  poly([[-18, -150], [-22, -160], [-27, -166], [-19, -170], [-24, -181], [-12, -178], [-8, -190], [0, -180], [8, -189],
+    [12, -177], [24, -182], [19, -170], [27, -165], [21, -159], [18, -150], [14, -160], [8, -156], [4, -163], [-2, -157],
+    [-8, -164], [-12, -157]], col('hair'));
+  if (detailed) {
+    line([[-19, -170], [-12, -178], [-8, -190]], col('hairHi'), 1.2);
+    line([[8, -189], [12, -177], [24, -182]], col('hairHi'), 1.2);
+  }
+}
+
+function blob(x, y, r, c, soft, a = 1) {
+  if (r <= 0) return;
+  a *= Math.min(1, 2 * (r / (r + soft)) ** 2);        // a blur spreads small lights thin, like a real glow
+  const R = r + soft * 2, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  g.addColorStop(0, rgb(c, a)); g.addColorStop(Math.max(0, (r - soft) / R), rgb(c, a)); g.addColorStop(1, rgb(c, 0));
+  ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+}
+
+function drawIntro(t) {
+  const w = IW, h = IH, u = h / 360, s = 1.55 * u, cx = w / 2, base = h + 14 * u;
+  ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgb(3,3,8)'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgb(40,40,70)';
+  for (const [x, y, sp] of dust) ctx.fillRect(x * w, (((y * h - t * sp * u) % h) + h) % h, 1.5 * u, 1.5 * u);
+
+  const kIn = smooth(t / .6), grow = smooth((t - .6) / 1), merge = smooth((t - 1.6) / .8);
+  const fuse = smooth((t - 2.4) / .5), fire = smooth((t - 2.9) / .6);
+  const shk = 5 * u * fuse * (1 - fire), sx = (Math.random() * 2 - 1) * shk, sy = (Math.random() * 2 - 1) * shk;
+
+  ctx.globalCompositeOperation = 'lighter';                         // purple aura behind him
+  blob(cx, base - 95 * s, 150 * s * (1 + .06 * Math.sin(t * 6)) * kIn, sc([70, 25, 130], kIn), 40 * u);
+  ctx.globalCompositeOperation = 'source-over';
+  const rimCol = mix(PURPLE, mix(mix(BLUE, RED, .5), PURPLE, fuse), grow);
+  ctx.save(); ctx.globalAlpha = .95 * Math.max(grow, kIn * .75); ctx.shadowColor = rgb(rimCol); ctx.shadowBlur = 12 * u;
+  sorcerer(cx + sx, base + sy, s * 1.02, rimCol, false); ctx.restore();
+  sorcerer(cx + sx, base + sy, s, null, true);
+  const ey = base - 156 * s + sy, eye = 255 * kIn;
+  ctx.fillStyle = rgb([eye * .75, eye * .875, eye]);
+  for (const ex of [-9, 9]) { ctx.beginPath(); ctx.ellipse(cx + ex * s, ey, 5 * u, 3 * u, 0, 0, 7); ctx.fill(); }
+
+  const blobs = [[cx - 9 * s, ey, 9 * kIn * u, [120, 200, 255]], [cx + 9 * s, ey, 9 * kIn * u, [120, 200, 255]]];
+  const sparks = [], centre = [cx, base - 118 * s];
+  if (grow > 0 && fuse < 1) {
+    const ang = merge * Math.PI * 2.5, rad = (1 - merge) * 86 * s, drop = (1 - merge) * 58 * s;
+    const bp = [centre[0] - Math.cos(ang) * rad, centre[1] - Math.sin(ang) * rad * .35 + drop];
+    const rp = [centre[0] + Math.cos(ang) * rad, centre[1] + Math.sin(ang) * rad * .35 + drop];
+    const r = (6 + 12 * grow) * (1 - fuse) * u;
+    blobs.push([...bp, r * 2.4, sc(BLUE, .5)], [...rp, r * 2.4, sc(RED, .5)], [...bp, r, BLUE], [...rp, r, RED]);
+    sparkAng.forEach((a, i) => {                                   // blue pulls in, red pushes out
+      const ph = (t * 1.3 + i / 26) % 1, db = 46 * (1 - ph) * grow * u, dr = (10 + 46 * ph * grow) * u;
+      sparks.push([bp[0] + Math.cos(a) * db, bp[1] + Math.sin(a) * db, BLUE], [rp[0] + Math.cos(a + 1) * dr, rp[1] + Math.sin(a + 1) * dr, RED]);
+    });
+  }
+  if (fuse > 0) {
+    const r = (6 + 40 * fuse) * u + fire * w * 1.1, cyc = 1 + .08 * Math.sin(t * 40);
+    blobs.push([...centre, r * 2.2 * cyc, sc(PURPLE, .55)], [...centre, r * cyc, PURPLE], [...centre, r * .45, [235, 210, 255]]);
+    ctx.strokeStyle = 'rgb(210,170,255)'; ctx.lineWidth = u;      // crackle
+    for (let i = 0; i < Math.floor(14 * fuse * (1 - fire)); i++) {
+      const a = Math.random() * 6.28, l = (30 + Math.random() * 60) * u;
+      ctx.beginPath(); ctx.moveTo(...centre);
+      for (let j = 1; j <= 4; j++) ctx.lineTo(centre[0] + Math.cos(a) * l * j / 4 + (Math.random() * 16 - 8) * u,
+                                             centre[1] + Math.sin(a) * l * j / 4 + (Math.random() * 16 - 8) * u);
+      ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, r, c] of blobs) blob(x, y, r, c, 6 * u);
+  for (const [x, y, r, c] of blobs) blob(x, y, r, c, 22 * u, .8);
+  for (const [x, y, c] of sparks) { ctx.fillStyle = rgb(c); ctx.beginPath(); ctx.arc(x, y, 1.5 * u, 0, 7); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over';
+  if (fire > 0) {                                                  // the blast floods the screen
+    ctx.fillStyle = rgb(mix(PURPLE, [255, 245, 255], Math.sin(Math.PI * Math.min(1, fire * .95)) * .9), Math.min(1, fire ** 2));
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+// ---------------------------------------------------------------- inventory (live from the GitHub API)
+const RARITY = [['LEGENDARY', '#f0b429'], ['EPIC', '#a371f7'], ['RARE', '#58a6ff'], ['COMMON', '#8b949e']];
+const LANG = { Python: '#3572A5', JavaScript: '#f1e05a', TypeScript: '#3178c6', HTML: '#e34c26', CSS: '#663399',
+  Java: '#b07219', 'C++': '#f34b7d', C: '#555555', Go: '#00ADD8', Rust: '#dea584', 'Jupyter Notebook': '#DA5B0B',
+  Shell: '#89e051', Kotlin: '#A97BFF', Swift: '#F05138', Dart: '#00B4AB', PHP: '#4F5D95', Ruby: '#701516', 'C#': '#178600' };
+const ABBR = { Python: 'Py', JavaScript: 'JS', TypeScript: 'TS', 'Jupyter Notebook': 'Nb', Shell: 'Sh' };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+async function loadInventory() {
+  const gridEl = $('grid');
+  let repos = [];
+  try {
+    const r = await fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`);
+    if (!r.ok) throw new Error(r.status === 403 ? 'GitHub rate limit reached, try again in a bit' : `GitHub said ${r.status}`);
+    repos = (await r.json()).filter(r => !r.fork && r.name.toLowerCase() !== USER.toLowerCase());
+  } catch (e) { $('invMsg').textContent = e.message || 'Could not reach GitHub'; }
+  repos.sort((a, b) => (b.stargazers_count * 50 + b.forks_count * 20 + Math.log1p(b.size)) -
+                       (a.stargazers_count * 50 + a.forks_count * 20 + Math.log1p(a.size)));
+  const slots = Math.max(12, Math.ceil(repos.length / 6) * 6);
+  $('invCount').textContent = `${repos.length} / ${slots}`;
+  for (let i = 0; i < slots; i++) {
+    const r = repos[i];
+    if (!r) { gridEl.append(el('div', 'slot')); continue; }
+    const [rar, rc] = RARITY[Math.min(i, 3)], lc = LANG[r.language] || '#6e7681';
+    const a = el('a', 'item ' + rar.toLowerCase());
+    a.href = r.html_url; a.target = '_blank'; a.rel = 'noopener';
+    a.title = r.name + (r.description ? ' — ' + r.description : '');
+    a.style.cssText = `--rc:${rc};--lc:${lc};animation-delay:${(i * .12).toFixed(2)}s`;
+    a.append(el('span', 'lang', (r.language || '').slice(0, 10)));
+    if (r.stargazers_count) a.append(el('span', 'stars', '★' + r.stargazers_count));
+    const gem = el('span', 'gem'); gem.append(el('b', null, ABBR[r.language] || (r.language || '?').slice(0, 2)));
+    gem.style.animationDelay = `${i * .3}s`;
+    a.append(gem, el('span', 'name', r.name), el('span', 'rar', rar));
+    if (i === 0) a.append(el('span', 'shine'));
+    gridEl.append(a);
+  }
+}
+loadInventory();
+const inv = $('inv');
+function toggleInv(open = !inv.classList.contains('open')) {
+  inv.classList.toggle('open', open);       // re-adding the class replays the pop-in
+}
+$('invBtn').onclick = () => toggleInv();
+$('invClose').onclick = () => toggleInv(false);
+addEventListener('keydown', e => { if (e.key === 'i' || e.key === 'I') toggleInv(); if (e.key === 'Escape') toggleInv(false); });
+
+// ---------------------------------------------------------------- hover + click a building
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('tip');
+let pointer = null;
+canvas.addEventListener('pointermove', e => { pointer = e; });
+canvas.addEventListener('pointerleave', () => { pointer = null; tip.style.display = 'none'; setHover(-1); });
+let downAt = null;
+canvas.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+canvas.addEventListener('pointerup', e => {           // a click (not a drag) opens that day on GitHub
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || mode !== 'free') return;
+  const d = pick(e);
+  if (d) open(`https://github.com/${USER}?tab=overview&from=${d.date}&to=${d.date}`, '_blank', 'noopener');
+});
+function pick(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects([buildings, tiles])[0];
+  if (!hit) return null;
+  return hit.object === buildings ? { ...active[hit.instanceId], bi: hit.instanceId }
+                                  : { ...days[hit.instanceId], bi: active.indexOf(days[hit.instanceId]) };
+}
+function setHover(i) {
+  if (i === hovered) return;
+  if (hovered >= 0) buildings.setColorAt(hovered, colors[active[hovered].l]);
+  if (i >= 0) buildings.setColorAt(i, tmpC.copy(colors[active[i].l]).lerp(hiC, .45));
+  hovered = i; buildings.instanceColor.needsUpdate = true;
+}
+const fmt = date => new Date(date + 'T00:00:00Z').toLocaleDateString('en-US',
+  { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function updateHover() {
+  if (!pointer || mode !== 'free') return;
+  const d = pick(pointer);
+  setHover(d ? d.bi : -1);
+  canvas.style.cursor = d && d.c ? 'pointer' : '';
+  if (!d) { tip.style.display = 'none'; return; }
+  tip.innerHTML = '';
+  tip.append(el('b', null, d.c ? `${d.c} contribution${d.c > 1 ? 's' : ''}` : 'No contributions'), ` · ${fmt(d.date)}`);
+  tip.style.display = 'block';
+  tip.style.left = Math.min(pointer.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (pointer.clientY + 16) + 'px';
+}
+
+// ---------------------------------------------------------------- timeline
+let T = 0, mode = 'intro', last = performance.now();
+const FREEZE = new URLSearchParams(location.search).has('t') ? +new URLSearchParams(location.search).get('t') : null;  // ?t=6 holds one moment (for testing)
+const END = INTRO + FLIGHT + CRANE;
+function setBars(f) { $('barTop').style.height = $('barBot').style.height = `${11 * f}vh`; }
+function goFree() {
+  mode = 'free'; T = END;
+  updateCity(FLIGHT + CRANE + 1);
+  const c = cameraAt(FLIGHT + CRANE); zoom = c.zoom; applyFov();
+  camera.position.set(...c.pos); controls.target.set(...c.tgt);
+  controls.enabled = true; controls.autoRotate = true; controls.update();
+  ic.style.display = 'none'; setBars(0); $('skip').style.display = 'none';
+  $('hud').style.opacity = 1; $('hint').classList.add('show'); $('controls').classList.add('show');
+  setTimeout(() => toggleInv(true), 700);
+}
+function replay() {
+  T = 0; mode = 'intro'; controls.enabled = false; controls.autoRotate = false;
+  ic.style.display = ''; ic.style.opacity = 1; $('skip').style.display = '';
+  $('hud').style.opacity = 0; $('hint').classList.remove('show'); $('controls').classList.remove('show');
+  toggleInv(false); tip.style.display = 'none'; setHover(-1);
+}
+$('skip').onclick = goFree;
+$('replay').onclick = replay;
+
+function resize() {
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2);
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h);
+  camera.aspect = w / h; applyFov();
+  IW = w; IH = h; ic.width = w * dpr; ic.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (mode !== 'free') {
+    T = FREEZE ?? T + dt;
+    const ct = Math.max(0, T - INTRO);                       // city time
+    if (T < INTRO) {
+      drawIntro(T);
+      ic.style.opacity = 1 - smooth((T - 3.5) / .7) ** .6;   // flash fades into the city
+      setBars(1);
+    } else {
+      ic.style.display = 'none';
+      setBars(1 - smooth((ct - FLIGHT - CRANE * .55) / (CRANE * .45)));
+      $('hud').style.opacity = smooth((ct - FLIGHT - CRANE + .2) / .8);
+    }
+    updateCity(ct);
+    const c = cameraAt(ct); zoom = c.zoom; applyFov();
+    camera.position.set(...c.pos); camera.lookAt(...c.tgt);
+    purpleGlow.position.set(c.pos[0] + 3, 3, STREET);
+    purpleGlow.intensity = 60 * (1 - smooth(ct / 2.2));          // leftover purple light from the blast
+    if (T >= END) goFree();
+  } else {
+    controls.update(dt); updateHover();
+  }
+  composer.render();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
