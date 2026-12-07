@@ -243,18 +243,37 @@ def glow(size, blobs, blur):
     return layer.filter(ImageFilter.GaussianBlur(blur))
 
 
-def sorcerer(d, cx, base, s, fill):
-    """An original hooded sorcerer, drawn as a silhouette."""
+def sorcerer(d, cx, base, s, fill, detailed=False):
+    """An original masked sorcerer: long tall-collar coat, messy dark hair,
+    and a armoured half-mask over the lower face. fill=one colour gives the
+    silhouette (used for the rim light); detailed=True paints each part."""
     P = lambda pts: [(cx + x * s, base + y * s) for x, y in pts]
-    d.polygon(P([(-62, 0), (-46, -88), (-30, -118), (30, -118), (46, -88), (62, 0)]), fill=fill)      # cloak
-    d.polygon(P([(-30, -116), (-26, -150), (-14, -172), (0, -178), (14, -172), (26, -150), (30, -116)]), fill=fill)  # hood
-    d.polygon(P([(-34, -104), (-74, -86), (-88, -70), (-80, -64), (-60, -78), (-30, -88)]), fill=fill)  # left arm
-    d.polygon(P([(34, -104), (74, -86), (88, -70), (80, -64), (60, -78), (30, -88)]), fill=fill)       # right arm
+    c = (lambda k: fill) if not detailed else (lambda k: {
+        "coat": (20, 17, 34), "trim": (52, 36, 92), "collar": (28, 22, 46), "skin": (58, 48, 66),
+        "hair": (30, 18, 48), "hair_hi": (58, 44, 110), "mask": (34, 34, 52), "seam": (150, 90, 255)}[k])
+    d.polygon(P([(-68, 0), (-54, -78), (-40, -112), (40, -112), (54, -78), (68, 0)]), fill=c("coat"))   # long coat
+    d.polygon(P([(-36, -104), (-76, -86), (-90, -70), (-82, -63), (-60, -77), (-32, -88)]), fill=c("coat"))  # sleeves
+    d.polygon(P([(36, -104), (76, -86), (90, -70), (82, -63), (60, -77), (32, -88)]), fill=c("coat"))
+    d.line(P([(0, -110), (0, 0)]), fill=c("trim"), width=max(1, int(2 * s)))                          # coat seam
+    d.polygon(P([(-30, -110), (-34, -146), (-20, -138), (0, -130), (20, -138), (34, -146), (30, -110)]), fill=c("collar"))  # tall collar
+    d.ellipse(P([(-16, -172), (16, -132)]), fill=c("skin"))                                             # head
+    d.polygon(P([(-16, -152), (16, -152), (15, -142), (8, -134), (0, -131), (-8, -134), (-15, -142)]), fill=c("mask"))  # half-mask
+    if detailed:
+        d.line(P([(-16, -151), (16, -151)]), fill=c("seam"), width=max(1, int(1.5 * s)))
+        for vx in (-7, 0, 7):                                                                            # mask vents
+            d.line(P([(vx, -146), (vx, -138)]), fill=(70, 60, 100), width=max(1, int(s)))
+    hair = [(-18, -150), (-22, -160), (-27, -166), (-19, -170), (-24, -181), (-12, -178), (-8, -190),
+            (0, -180), (8, -189), (12, -177), (24, -182), (19, -170), (27, -165), (21, -159), (18, -150),
+            (14, -160), (8, -156), (4, -163), (-2, -157), (-8, -164), (-12, -157)]                      # messy fringe
+    d.polygon(P(hair), fill=c("hair"))
+    if detailed:
+        d.line(P([(-19, -170), (-12, -178), (-8, -190)]), fill=c("hair_hi"), width=max(1, int(1.2 * s)))
+        d.line(P([(8, -189), (12, -177), (24, -182)]), fill=c("hair_hi"), width=max(1, int(1.2 * s)))
 
 
 def intro_frame(t, first_city):
     w, h = W, H
-    cx, base, s = w / 2, h + 10, 1.62
+    cx, base, s = w / 2, h + 14, 1.55
     lh, rh = (cx - 86 * s, base - 70 * s), (cx + 86 * s, base - 70 * s)    # hands
     rnd = random.Random(int(t * FPS))
     img = Image.new("RGB", (w, h), (3, 3, 8))
@@ -276,8 +295,8 @@ def intro_frame(t, first_city):
     rim = Image.new("L", (w, h)); sorcerer(ImageDraw.Draw(rim), cx + shake[0], base + shake[1], s * 1.02, 255)
     rim_col = mix(PURPLE, mix(mix(BLUE, RED, 0.5), PURPLE, fuse), grow)
     img.paste(Image.new("RGB", (w, h), scale(rim_col, 0.95 * max(grow, k_in * 0.75))), mask=rim.filter(ImageFilter.GaussianBlur(4)))
-    sorcerer(d, cx + shake[0], base + shake[1], s, (22, 18, 38))
-    ey = base - 150 * s + shake[1]                         # glowing eyes
+    sorcerer(d, cx + shake[0], base + shake[1], s, None, detailed=True)
+    ey = base - 156 * s + shake[1]                         # glowing eyes above the mask
     eye = int(255 * k_in)
     for ex in (-9, 9):
         d.ellipse([cx + ex * s - 5, ey - 3, cx + ex * s + 5, ey + 3], fill=(eye * 3 // 4, eye * 7 // 8, eye))
@@ -285,7 +304,7 @@ def intro_frame(t, first_city):
     pulse = 1 + 0.06 * math.sin(t * 6)
     blobs = [(cx - 9 * s, ey, 9 * k_in, (120, 200, 255)), (cx + 9 * s, ey, 9 * k_in, (120, 200, 255))]
     sparks = []
-    centre = (cx, base - 128 * s)
+    centre = (cx, base - 118 * s)
     if grow > 0 and fuse < 1:
         ang = merge * math.pi * 2.5
         rad = (1 - merge) * 86 * s
