@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 368" width="860" height="368" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<style>
+  .panel { transform: translateX(860px); animation: slide .9s cubic-bezier(.2,.9,.25,1) .2s forwards; }
+  @keyframes slide { to { transform: translateX(0); } }
+  .card { transform-box: fill-box; transform-origin: center; opacity: 0; transform: scale(.3);
+          animation: pop .55s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes pop { 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  .fill { transform-box: fill-box; transform-origin: left center; transform: scaleX(0);
+          animation: fill 1.3s cubic-bezier(.3,.8,.3,1) forwards; }
+  @keyframes fill { to { transform: scaleX(1); } }
+  .shine { animation: shine 2.8s ease-in-out infinite; }
+  @keyframes shine { 0%, 50% { transform: translateX(-40px); } 100% { transform: translateX(190px); } }
+  .fade { opacity: 0; animation: fadein .5s ease forwards; }
+  @keyframes fadein { to { opacity: 1; } }
+  .gem { transform-box: fill-box; transform-origin: center; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+</style>
+<defs>
+  <radialGradient id="cardbg" cx=".3" cy=".3" r=".9"><stop offset="0" stop-color="#1c2230"/><stop offset="1" stop-color="#11151c"/></radialGradient>
+  <linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <clipPath id="barclip"><rect width="150" height="8" rx="4"/></clipPath>
+</defs>
+<g class="panel">
+<rect x="1" y="1" width="858" height="366" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+<text x="28" y="42" fill="#e6edf3" font-size="20" font-weight="700" letter-spacing="3">SKILL INVENTORY</text>
+<text x="280" y="42" fill="#8b949e" font-size="13">what I know &amp; what I'm grinding</text>
+<circle class="pulse" cx="704" cy="37" r="4" fill="#39d353"/>
+<text x="832" y="42" fill="#8b949e" font-size="12" text-anchor="end">leveling up…</text>
+<line x1="28" y1="56" x2="832" y2="56" stroke="#21262d"/>
+
+<g class="card" style="animation-delay:1.00s">
+  <rect x="28" y="78" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#f0b429" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:0.0s">
+    <circle cx="68" cy="131.0" r="26" fill="#f34b7d" opacity=".16"/>
+    <polygon points="68.0,109.0 87.1,120.0 87.1,142.0 68.0,153.0 48.9,142.0 48.9,120.0" fill="#f34b7d" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="68.0,116.0 77.5,121.5 77.5,132.5 68.0,138.0 58.5,132.5 58.5,121.5" fill="#fff" opacity=".16"/>
+    <text x="68" y="136.0" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">C++</text>
+  </g>
+  <text x="108" y="108" fill="#e6edf3" font-size="13.5" font-weight="700">C++</text>
+  <text x="108" y="125" fill="#8b949e" font-size="10">Languages</text>
+  <text x="274" y="170" fill="#f0b429" font-size="8.5" letter-spacing="1.2" text-anchor="end">MAIN</text>
+  <g transform="translate(108,144)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:1.35s" width="120.0" height="8" rx="4" fill="#f0b429"/>
+      <rect class="shine" style="animation-delay:2.50s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.10s" x="108" y="170" fill="#8b949e" font-size="10">LV 8 · 80% XP</text>
+</g>
+<g class="card" style="animation-delay:1.15s">
+  <rect x="300" y="78" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#f0b429" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:0.3s">
+    <circle cx="340" cy="131.0" r="26" fill="#3572A5" opacity=".16"/>
+    <polygon points="340.0,109.0 359.1,120.0 359.1,142.0 340.0,153.0 320.9,142.0 320.9,120.0" fill="#3572A5" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="340.0,116.0 349.5,121.5 349.5,132.5 340.0,138.0 330.5,132.5 330.5,121.5" fill="#fff" opacity=".16"/>
+    <text x="340" y="136.0" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Py</text>
+  </g>
+  <text x="380" y="108" fill="#e6edf3" font-size="13.5" font-weight="700">Python</text>
+  <text x="380" y="125" fill="#8b949e" font-size="10">Languages</text>
+  <text x="546" y="170" fill="#f0b429" font-size="8.5" letter-spacing="1.2" text-anchor="end">MAIN</text>
+  <g transform="translate(380,144)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:1.50s" width="127.5" height="8" rx="4" fill="#f0b429"/>
+      <rect class="shine" style="animation-delay:2.65s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.25s" x="380" y="170" fill="#8b949e" font-size="10">LV 8 · 85% XP</text>
+</g>
+<g class="card" style="animation-delay:1.30s">
+  <rect x="572" y="78" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#a371f7" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:0.6s">
+    <circle cx="612" cy="131.0" r="26" fill="#059989" opacity=".16"/>
+    <polygon points="612.0,109.0 631.1,120.0 631.1,142.0 612.0,153.0 592.9,142.0 592.9,120.0" fill="#059989" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="612.0,116.0 621.5,121.5 621.5,132.5 612.0,138.0 602.5,132.5 602.5,121.5" fill="#fff" opacity=".16"/>
+    <text x="612" y="136.0" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">API</text>
+  </g>
+  <text x="652" y="108" fill="#e6edf3" font-size="13.5" font-weight="700">FastAPI</text>
+  <text x="652" y="125" fill="#8b949e" font-size="10">Backend</text>
+  <text x="818" y="170" fill="#a371f7" font-size="8.5" letter-spacing="1.2" text-anchor="end">WORKING ON</text>
+  <g transform="translate(652,144)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:1.65s" width="105.0" height="8" rx="4" fill="#a371f7"/>
+      <rect class="shine" style="animation-delay:2.80s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.40s" x="652" y="170" fill="#8b949e" font-size="10">LV 7 · 70% XP</text>
+</g>
+<g class="card" style="animation-delay:1.45s">
+  <rect x="28" y="198" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#39d353" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:0.9s">
+    <circle cx="68" cy="251.0" r="26" fill="#DA5B0B" opacity=".16"/>
+    <polygon points="68.0,229.0 87.1,240.0 87.1,262.0 68.0,273.0 48.9,262.0 48.9,240.0" fill="#DA5B0B" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="68.0,236.0 77.5,241.5 77.5,252.5 68.0,258.0 58.5,252.5 58.5,241.5" fill="#fff" opacity=".16"/>
+    <text x="68" y="256.0" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">DS</text>
+  </g>
+  <text x="108" y="228" fill="#e6edf3" font-size="13.5" font-weight="700">Data Science</text>
+  <text x="108" y="245" fill="#8b949e" font-size="10">Data / ML</text>
+  <text x="274" y="290" fill="#39d353" font-size="8.5" letter-spacing="1.2" text-anchor="end">LEARNING</text>
+  <g transform="translate(108,264)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:1.80s" width="90.0" height="8" rx="4" fill="#39d353"/>
+      <rect class="shine" style="animation-delay:2.95s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.55s" x="108" y="290" fill="#8b949e" font-size="10">LV 6 · 60% XP</text>
+</g>
+<g class="card" style="animation-delay:1.60s">
+  <rect x="300" y="198" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#58a6ff" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:1.2s">
+    <circle cx="340" cy="251.0" r="26" fill="#58a6ff" opacity=".16"/>
+    <polygon points="340.0,229.0 359.1,240.0 359.1,262.0 340.0,273.0 320.9,262.0 320.9,240.0" fill="#58a6ff" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="340.0,236.0 349.5,241.5 349.5,252.5 340.0,258.0 330.5,252.5 330.5,241.5" fill="#fff" opacity=".16"/>
+    <text x="340" y="256.0" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">CN</text>
+  </g>
+  <text x="380" y="228" fill="#e6edf3" font-size="13.5" font-weight="700">Computer Networks</text>
+  <text x="380" y="245" fill="#8b949e" font-size="10">CS Core</text>
+  <text x="546" y="290" fill="#58a6ff" font-size="8.5" letter-spacing="1.2" text-anchor="end">WORKED ON</text>
+  <g transform="translate(380,264)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:1.95s" width="97.5" height="8" rx="4" fill="#58a6ff"/>
+      <rect class="shine" style="animation-delay:3.10s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.70s" x="380" y="290" fill="#8b949e" font-size="10">LV 6 · 65% XP</text>
+</g>
+<g class="card" style="animation-delay:1.75s">
+  <rect x="572" y="198" width="258" height="106" rx="10" fill="url(#cardbg)" stroke="#58a6ff" stroke-opacity=".75" stroke-width="1.5"/>
+  <g class="gem" style="animation-delay:1.5s">
+    <circle cx="612" cy="251.0" r="26" fill="#e3b341" opacity=".16"/>
+    <polygon points="612.0,229.0 631.1,240.0 631.1,262.0 612.0,273.0 592.9,262.0 592.9,240.0" fill="#e3b341" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+    <polygon points="612.0,236.0 621.5,241.5 621.5,252.5 612.0,258.0 602.5,252.5 602.5,241.5" fill="#fff" opacity=".16"/>
+    <text x="612" y="256.0" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">DB</text>
+  </g>
+  <text x="652" y="228" fill="#e6edf3" font-size="13.5" font-weight="700">DBMS</text>
+  <text x="652" y="245" fill="#8b949e" font-size="10">CS Core</text>
+  <text x="818" y="290" fill="#58a6ff" font-size="8.5" letter-spacing="1.2" text-anchor="end">WORKED ON</text>
+  <g transform="translate(652,264)">
+    <rect width="150" height="8" rx="4" fill="#21262d"/>
+    <g clip-path="url(#barclip)">
+      <rect class="fill" style="animation-delay:2.10s" width="105.0" height="8" rx="4" fill="#58a6ff"/>
+      <rect class="shine" style="animation-delay:3.25s" x="-40" width="34" height="8" fill="url(#gloss)" opacity=".7"/>
+    </g>
+  </g>
+  <text class="fade" style="animation-delay:2.85s" x="652" y="290" fill="#8b949e" font-size="10">LV 7 · 70% XP</text>
+</g>
+<text class="fade" style="animation-delay:3.10s" x="28" y="342" font-size="12.5" fill="#8b949e">▶ currently grinding: <tspan fill="#39d353" font-weight="700">Data Science → Machine Learning</tspan><tspan class="blink" fill="#39d353"> ▌</tspan></text>
+<text class="fade" style="animation-delay:3.30s" x="832" y="342" font-size="11" fill="#484f58" text-anchor="end">+XP every day</text>
+</g>
+</svg>
