@@ -254,7 +254,7 @@ def sorcerer(d, cx, base, s, fill):
 
 def intro_frame(t, first_city):
     w, h = W, H
-    cx, base, s = w / 2, h + 6, 1.35
+    cx, base, s = w / 2, h + 10, 1.62
     lh, rh = (cx - 86 * s, base - 70 * s), (cx + 86 * s, base - 70 * s)    # hands
     rnd = random.Random(int(t * FPS))
     img = Image.new("RGB", (w, h), (3, 3, 8))
@@ -272,16 +272,19 @@ def intro_frame(t, first_city):
     fade = smooth((t - 3.5) / 0.7)                         # flash fades into the city
 
     shake = (rnd.uniform(-1, 1) * 5 * fuse * (1 - fire), rnd.uniform(-1, 1) * 5 * fuse * (1 - fire))
+    img = ImageChops.add(img, glow((w, h), [(cx, base - 95 * s, 150 * s * (1 + 0.06 * math.sin(t * 6)) * k_in, scale((70, 25, 130), k_in))], 40)); d = ImageDraw.Draw(img)
     rim = Image.new("L", (w, h)); sorcerer(ImageDraw.Draw(rim), cx + shake[0], base + shake[1], s * 1.02, 255)
-    rim_col = mix(mix(BLUE, RED, 0.5), PURPLE, fuse)
-    img.paste(Image.new("RGB", (w, h), scale(rim_col, 0.35 * max(grow, k_in * 0.4))), mask=rim.filter(ImageFilter.GaussianBlur(3)))
-    sorcerer(d, cx + shake[0], base + shake[1], s, (14, 13, 24))
+    rim_col = mix(PURPLE, mix(mix(BLUE, RED, 0.5), PURPLE, fuse), grow)
+    img.paste(Image.new("RGB", (w, h), scale(rim_col, 0.95 * max(grow, k_in * 0.75))), mask=rim.filter(ImageFilter.GaussianBlur(4)))
+    sorcerer(d, cx + shake[0], base + shake[1], s, (22, 18, 38))
     ey = base - 150 * s + shake[1]                         # glowing eyes
     eye = int(255 * k_in)
     for ex in (-9, 9):
-        d.ellipse([cx + ex * s - 3, ey - 2, cx + ex * s + 3, ey + 2], fill=(eye // 2, eye * 3 // 4, eye))
+        d.ellipse([cx + ex * s - 5, ey - 3, cx + ex * s + 5, ey + 3], fill=(eye * 3 // 4, eye * 7 // 8, eye))
 
-    blobs, sparks = [], []
+    pulse = 1 + 0.06 * math.sin(t * 6)
+    blobs = [(cx - 9 * s, ey, 9 * k_in, (120, 200, 255)), (cx + 9 * s, ey, 9 * k_in, (120, 200, 255))]
+    sparks = []
     centre = (cx, base - 128 * s)
     if grow > 0 and fuse < 1:
         ang = merge * math.pi * 2.5
