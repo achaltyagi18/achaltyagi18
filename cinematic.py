@@ -2,6 +2,8 @@
 """Contribution City, cinematic cut.
 
 Renders your GitHub contribution graph as a 3D city and films it:
+  0. intro: a hooded sorcerer fuses a blue and a red orb into a purple
+     blast that fires at the camera and flashes into the city
   1. the camera flies low down a street while buildings rise around it
   2. it cranes up and swings round the city
   3. it settles on the overview shot and your name + total fade in
@@ -13,13 +15,13 @@ Usage:
 Needs: pip install pillow
 """
 import json, math, os, random, sys, urllib.request
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 # ---- settings --------------------------------------------------------------
 W, H = 720, 360          # output size
 SS = 2                   # supersampling for smooth edges
 FPS = 20
-FLIGHT, CRANE, OUTRO = 3.4, 3.2, 1.0   # seconds per shot
+INTRO, FLIGHT, CRANE, OUTRO = 4.2, 3.4, 3.2, 1.0   # seconds per shot
 HOLD_MS = 5000           # how long the final shot stays before looping
 MAX_H = 7.0              # height (in cells) of your busiest day
 SIZE = 0.62              # building footprint (leaves streets between rows)
@@ -228,6 +230,108 @@ def frame(t, days, max_c, weeks, username, total, fonts):
     return img
 
 
+# ---- intro: the purple blast -----------------------------------------------
+BLUE, RED, PURPLE = (60, 150, 255), (255, 60, 70), (170, 70, 255)
+
+
+def glow(size, blobs, blur):
+    """blobs: (x, y, r, colour). Returns a blurred additive light layer."""
+    layer = Image.new("RGB", size)
+    d = ImageDraw.Draw(layer)
+    for x, y, r, c in blobs:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+    return layer.filter(ImageFilter.GaussianBlur(blur))
+
+
+def sorcerer(d, cx, base, s, fill):
+    """An original hooded sorcerer, drawn as a silhouette."""
+    P = lambda pts: [(cx + x * s, base + y * s) for x, y in pts]
+    d.polygon(P([(-62, 0), (-46, -88), (-30, -118), (30, -118), (46, -88), (62, 0)]), fill=fill)      # cloak
+    d.polygon(P([(-30, -116), (-26, -150), (-14, -172), (0, -178), (14, -172), (26, -150), (30, -116)]), fill=fill)  # hood
+    d.polygon(P([(-34, -104), (-74, -86), (-88, -70), (-80, -64), (-60, -78), (-30, -88)]), fill=fill)  # left arm
+    d.polygon(P([(34, -104), (74, -86), (88, -70), (80, -64), (60, -78), (30, -88)]), fill=fill)       # right arm
+
+
+def intro_frame(t, first_city):
+    w, h = W, H
+    cx, base, s = w / 2, h + 6, 1.35
+    lh, rh = (cx - 86 * s, base - 70 * s), (cx + 86 * s, base - 70 * s)    # hands
+    rnd = random.Random(int(t * FPS))
+    img = Image.new("RGB", (w, h), (3, 3, 8))
+    d = ImageDraw.Draw(img)
+    for i in range(70):                                   # dust in the dark
+        r2 = random.Random(i)
+        x, y = r2.uniform(0, w), (r2.uniform(0, h) - t * r2.uniform(4, 14)) % h
+        d.point((x, y), fill=(40, 40, 70))
+
+    k_in = smooth(t / 0.6)
+    grow = smooth((t - 0.6) / 1.0)                         # orbs appear
+    merge = smooth((t - 1.6) / 0.8)                        # orbs spiral together
+    fuse = smooth((t - 2.4) / 0.5)                         # purple sphere forms
+    fire = smooth((t - 2.9) / 0.6)                         # blast flies at camera
+    fade = smooth((t - 3.5) / 0.7)                         # flash fades into the city
+
+    shake = (rnd.uniform(-1, 1) * 5 * fuse * (1 - fire), rnd.uniform(-1, 1) * 5 * fuse * (1 - fire))
+    rim = Image.new("L", (w, h)); sorcerer(ImageDraw.Draw(rim), cx + shake[0], base + shake[1], s * 1.02, 255)
+    rim_col = mix(mix(BLUE, RED, 0.5), PURPLE, fuse)
+    img.paste(Image.new("RGB", (w, h), scale(rim_col, 0.35 * max(grow, k_in * 0.4))), mask=rim.filter(ImageFilter.GaussianBlur(3)))
+    sorcerer(d, cx + shake[0], base + shake[1], s, (14, 13, 24))
+    ey = base - 150 * s + shake[1]                         # glowing eyes
+    eye = int(255 * k_in)
+    for ex in (-9, 9):
+        d.ellipse([cx + ex * s - 3, ey - 2, cx + ex * s + 3, ey + 2], fill=(eye // 2, eye * 3 // 4, eye))
+
+    blobs, sparks = [], []
+    centre = (cx, base - 128 * s)
+    if grow > 0 and fuse < 1:
+        ang = merge * math.pi * 2.5
+        rad = (1 - merge) * 86 * s
+        bp = (centre[0] - math.cos(ang) * rad, centre[1] - math.sin(ang) * rad * 0.35 + (1 - merge) * 58 * s)
+        rp = (centre[0] + math.cos(ang) * rad, centre[1] + math.sin(ang) * rad * 0.35 + (1 - merge) * 58 * s)
+        r = (6 + 12 * grow) * (1 - fuse)
+        blobs += [(bp[0], bp[1], r * 2.4, scale(BLUE, 0.5)), (rp[0], rp[1], r * 2.4, scale(RED, 0.5)),
+                  (bp[0], bp[1], r, BLUE), (rp[0], rp[1], r, RED)]
+        for i in range(26):                               # blue pulls in, red pushes out
+            a = random.Random(i).uniform(0, 6.28)
+            ph = (t * 1.3 + i / 26) % 1
+            db = 46 * (1 - ph) * grow
+            sparks.append((bp[0] + math.cos(a) * db, bp[1] + math.sin(a) * db, BLUE))
+            dr_ = 10 + 46 * ph * grow
+            sparks.append((rp[0] + math.cos(a + 1) * dr_, rp[1] + math.sin(a + 1) * dr_, RED))
+    if fuse > 0:
+        r = 6 + 40 * fuse + fire * (w * 1.1)
+        cyc = 1 + 0.08 * math.sin(t * 40)
+        blobs += [(centre[0], centre[1], r * 2.2 * cyc, scale(PURPLE, 0.55)),
+                  (centre[0], centre[1], r * cyc, PURPLE),
+                  (centre[0], centre[1], r * 0.45, (235, 210, 255))]
+        for i in range(int(14 * fuse * (1 - fire))):     # crackle
+            a = rnd.uniform(0, 6.28); l = rnd.uniform(30, 90)
+            x0, y0 = centre
+            pts = [(x0, y0)]
+            for j in range(4):
+                pts.append((x0 + math.cos(a) * l * (j + 1) / 4 + rnd.uniform(-8, 8),
+                            y0 + math.sin(a) * l * (j + 1) / 4 + rnd.uniform(-8, 8)))
+            d.line(pts, fill=(210, 170, 255), width=1)
+    light = glow((w, h), blobs, 6)
+    sp = ImageDraw.Draw(light)
+    for x, y, c in sparks:
+        sp.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=c)
+    img = ImageChops.add(img, light)
+    img = ImageChops.add(img, glow((w, h), blobs, 22))
+
+    if fire > 0:                                          # blast floods the screen
+        flash = Image.new("RGB", (w, h), mix(PURPLE, (255, 245, 255), math.sin(math.pi * min(1.0, fire * 0.95)) * 0.9))
+        img = Image.blend(img, flash, min(1.0, fire ** 2))
+    if fade > 0:
+        img = Image.blend(img, first_city, fade ** 0.6)
+
+    dr = ImageDraw.Draw(img)
+    bar = int(H * 0.11)
+    dr.rectangle([0, 0, W, bar], fill=(0, 0, 0))
+    dr.rectangle([0, H - bar, W, H], fill=(0, 0, 0))
+    return img
+
+
 def render(username, total, days, out):
     global FIRST
     weeks = max(w for w, *_ in days) + 1
@@ -237,8 +341,13 @@ def render(username, total, days, out):
     duration = FLIGHT + CRANE + OUTRO
     n = int(duration * FPS)
     frames = [frame(i / FPS, days, max_c, weeks, username, total, fonts) for i in range(n + 1)]
+    frames = [intro_frame(i / FPS, frames[0]) for i in range(int(INTRO * FPS))] + frames
     # one shared palette keeps the GIF small and stops colours flickering
-    palette = frames[-1].quantize(colors=128, method=Image.MEDIANCUT)
+    samples = frames[::6] + [frames[-1]]
+    sheet = Image.new("RGB", (W // 2, H // 2 * len(samples)))
+    for i, f in enumerate(samples):
+        sheet.paste(f.resize((W // 2, H // 2)), (0, i * H // 2))
+    palette = sheet.quantize(colors=255, method=Image.MEDIANCUT)
     gif = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     durations = [1000 // FPS] * len(gif)
     durations[-1] = HOLD_MS
