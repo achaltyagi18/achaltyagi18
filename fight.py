@@ -300,6 +300,13 @@ def render():
     <stop offset="1" stop-color="#a371f7" stop-opacity="0"/></linearGradient>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#101c1a"/></linearGradient>
   <linearGradient id="newhp" x1="0" x2="1"><stop offset="0" stop-color="#39d353"/><stop offset="1" stop-color="#a371f7"/></linearGradient>
+  <pattern id="rain" width="46" height="70" patternUnits="userSpaceOnUse">
+    <line x1="10" y1="0" x2="4" y2="16" stroke="#9ecbff" stroke-opacity=".35" stroke-width="1.2"/>
+    <line x1="34" y1="30" x2="28" y2="46" stroke="#9ecbff" stroke-opacity=".25" stroke-width="1"/>
+    <line x1="22" y1="52" x2="18" y2="62" stroke="#c9a7ff" stroke-opacity=".25" stroke-width="1"/>
+    <animateTransform attributeName="patternTransform" type="translate" values="0,0;-12,70" dur=".55s" repeatCount="indefinite"/>
+  </pattern>
+  <radialGradient id="moonglow"><stop offset="0" stop-color="#e6edf3" stop-opacity=".35"/><stop offset="1" stop-color="#e6edf3" stop-opacity="0"/></radialGradient>
   <clipPath id="aboveground"><rect width="{W}" height="{GROUND}"/></clipPath>
   <clipPath id="card"><rect x="2" y="2" width="{W - 4}" height="{H - 4}" rx="13"/></clipPath>
 </defs>
@@ -325,6 +332,12 @@ def render():
     parts.append(f'<rect width="{W}" height="{H}" fill="#a371f7" opacity="0">'
                  f'{anim("opacity", [(0, 0), (11.25, 0), (11.3, .35), (11.6, .12), (11.9, 0), (DUR, 0)])}</rect>')
     parts.append(f'<g>{shake([1.74, 2.05, 3.95, 4.25, 6.75, 8.75, 11.3])}')
+    parts.append('<circle cx="640" cy="128" r="70" fill="url(#moonglow)"/><circle cx="640" cy="128" r="24" fill="#e6edf3" opacity=".9"/>'
+                 '<circle cx="632" cy="122" r="5" fill="#c9d1d9"/><circle cx="648" cy="136" r="3.5" fill="#c9d1d9"/><circle cx="645" cy="118" r="2.5" fill="#c9d1d9"/>')
+    # lightning bolts in the sky at the start and when the purple beam fires
+    for t, x in ((.25, 250), (11.27, 600)):
+        bolt = f'<polyline points="{x},86 {x - 12},130 {x + 4},128 {x - 14},180 {x + 10},140 {x - 4},142 {x + 8},86" fill="#f0e6ff" opacity=".9" filter="url(#glow)"/>'
+        parts.append(f'<g opacity="0">{anim("opacity", [(0, 0), (t, 0), (t + .03, 1), (t + .09, .2), (t + .13, 1), (t + .25, 0), (DUR, 0)])}{bolt}</g>')
     parts.append(skyline())
     parts.append(f'<g clip-path="url(#aboveground)">' + "".join(building(x, w, h, t, i) for i, (x, w, h, t) in enumerate(SMASHABLE)) + '</g>')
     parts.append(f'<rect y="{GROUND}" width="{W}" height="{H - GROUND}" fill="#0a0f0c"/>'
@@ -393,6 +406,9 @@ def render():
         flash(12.9, 14.4, 520, 170, word("LEVEL UP ▲", "#39d353", 16), 1.3),
         flash(14.9, 15.7, W / 2, 140, word("REBUILDING…", "#39d353", 18), 1.2),
     ]
+    parts.append(f'<rect width="{W}" height="{H}" fill="url(#rain)"/>')
+    parts.append(f'<rect width="{W}" height="{H}" fill="#e6edf3" opacity="0">'
+                 f'{anim("opacity", [(0, 0), (.25, 0), (.28, .35), (.34, .05), (.38, .3), (.5, 0), (DUR, 0)])}</rect>')
     parts.append('</g></g>')
     parts.append(f'''<rect x="0" y="0" width="{W}" height="86" fill="#0d1117" opacity=".72"/>
 <text x="40" y="38" fill="#8b949e" font-size="17" font-weight="700" letter-spacing="2">OLD ME</text>
