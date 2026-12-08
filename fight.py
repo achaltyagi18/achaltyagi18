@@ -121,8 +121,32 @@ def rot(angles, begin, cy=0):
 
 def limb(up, low, l1, l2, begin, fist=False):
     end = f'<circle cy="{l2}" r="3.5"/>' if fist else ""
-    return (f'<g>{rot([-a for a in up], begin)}<line y2="{l1}"/>'
+    up_cls = ' class="sleeve"' if fist else ' class="thigh"'
+    return (f'<g>{rot([-a for a in up], begin)}<line y2="{l1}"{up_cls}/>'
             f'<g transform="translate(0,{l1})"><g>{rot([-a for a in low], begin)}<line y2="{l2}"/>{end}</g></g></g>')
+
+
+def robe(idx):
+    """Sorcerer outfits drawn in torso space (neck y=-50, hips y=0), so they follow every pose."""
+    if idx == 0:   # OLD ME: tattered crimson hooded robe
+        hem = ["M-7,-50 L7,-50 L11,-6 L15,22 L9,16 L4,26 L-3,18 L-9,28 L-14,19 L-20,27 L-12,-6 Z",
+               "M-7,-50 L7,-50 L11,-6 L13,24 L8,17 L2,27 L-5,19 L-12,29 L-17,20 L-24,25 L-12,-6 Z"]
+        return (f'<path class="robe" d="{hem[0]}"><animate attributeName="d" values="{hem[0]};{hem[1]};{hem[0]}" dur=".7s" repeatCount="indefinite"/></path>'
+                '<path class="sash" d="M-11,-8 L11,-8 L11,-2 L-11,-2 Z"/>'
+                '<path class="hood" d="M-15,-58 Q-17,-84 0,-86 Q15,-82 15,-60 L11,-50 L-13,-50 Z"/>'
+                '<path class="hoodtip" d="M-12,-80 Q-24,-82 -30,-72 Q-22,-74 -14,-70 Z"/>')
+    # NEW ME: long dark coat, high collar, glowing trim, headband with flowing tails
+    hem = ["M-6,-50 L6,-50 L9,-8 L12,24 L-4,22 L-14,30 L-22,24 L-10,-8 Z",
+           "M-6,-50 L6,-50 L9,-8 L13,23 L-4,23 L-17,28 L-27,19 L-10,-8 Z"]
+    tails = ["M-11,-70 Q-22,-72 -30,-64 M-11,-68 Q-20,-62 -27,-56", "M-11,-70 Q-23,-76 -32,-72 M-11,-68 Q-22,-66 -30,-62"]
+    return (f'<path class="robe" d="{hem[0]}"><animate attributeName="d" values="{hem[0]};{hem[1]};{hem[0]}" dur=".55s" repeatCount="indefinite"/></path>'
+            '<path class="trim" d="M0,-48 L1,-6"/>'
+            '<path class="sash" d="M-10,-9 L10,-9 L10,-4 L-10,-4 Z"/>'
+            '<path class="collar" d="M-8,-47 L-12,-62 L-3,-52 Z M7,-47 L10,-60 L3,-52 Z"/>'
+            f'<path class="band" d="{tails[0]}"><animate attributeName="d" values="{tails[0]};{tails[1]};{tails[0]}" dur=".45s" repeatCount="indefinite"/></path>')
+
+
+BAND = '<line class="bandline" x1="-12" x2="12" y1="-69" y2="-69"/>'
 
 
 def figure(idx, mirror, scale, hip, extra="", begin=0):
@@ -132,7 +156,8 @@ def figure(idx, mirror, scale, hip, extra="", begin=0):
     move = ";".join(f"{k[2 + o]:g},{hip + k[3 + o]:g}" for k in TL)
     spin = [k[7] if idx else 0 for k in TL]
     body = (f'{limb(j("hipB"), j("knB"), 26, 26, begin)}{limb(j("hipF"), j("knF"), 26, 26, begin)}'
-            f'<g>{rot(j("lean"), begin)}<line y2="-50"/><circle cy="-64" r="12" class="head"/>{extra}'
+            f'<g>{rot(j("lean"), begin)}<line y2="-50"/>{robe(idx)}<circle cy="-64" r="12" class="head"/>'
+            f'{BAND if idx else ""}{extra}'
             f'<g transform="translate(0,-44)">{limb(j("shB"), j("elB"), 24, 22, begin, True)}'
             f'{limb(j("shF"), j("elF"), 24, 22, begin, True)}</g></g>')
     sx = -scale if mirror else scale
@@ -322,6 +347,18 @@ def render():
   .sorc line, .sorc circle {{ stroke: #d2b8ff; stroke-width: 5.5; stroke-linecap: round; fill: #d2b8ff; }}
   .sorc .head {{ fill: #1a1030; }}
   .sorc {{ filter: url(#glow); }}
+  .beast .robe {{ fill: #3a0d12; stroke: #8b1e2b; stroke-width: 2; stroke-linejoin: round; }}
+  .beast .hood, .beast .hoodtip {{ fill: #2a080c; stroke: #8b1e2b; stroke-width: 2; }}
+  .beast .sash {{ fill: #e3b341; }}
+  .beast .sleeve {{ stroke: #5a1219; stroke-width: 10; }}
+  .beast .thigh {{ stroke: #2a080c; }}
+  .sorc .robe {{ fill: #140c2a; stroke: #a371f7; stroke-width: 1.6; stroke-linejoin: round; }}
+  .sorc .trim {{ stroke: #c9a7ff; stroke-width: 1.4; fill: none; }}
+  .sorc .collar {{ fill: #140c2a; stroke: #a371f7; stroke-width: 1.4; }}
+  .sorc .sash {{ fill: #39d353; }}
+  .sorc .sleeve {{ stroke: #241645; stroke-width: 8; }}
+  .sorc .band {{ fill: none; stroke: #39d353; stroke-width: 2.2; stroke-linecap: round; }}
+  .sorc line.bandline {{ stroke: #39d353; stroke-width: 3; }}
   .ghost line, .ghost circle {{ stroke: #a371f7; stroke-width: 5.5; stroke-linecap: round; fill: #a371f7; }}
   .ghost .head {{ fill: none; }}
 </style>
