@@ -6,7 +6,7 @@ on:
   workflow_dispatch:       # lets you run it by hand from the Actions tab
   push:
     branches: [main]
-    paths: [cinematic.py, inventory.py, data.py, .github/workflows/skyline.yml]
+    paths: [cinematic.py, inventory.py, data.py, stats.py, .github/workflows/skyline.yml]
 
 permissions:
   contents: write
@@ -32,6 +32,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python inventory.py "${{ github.repository_owner }}" dist/inventory.svg
+      - name: Update player stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python stats.py "${{ github.repository_owner }}" docs/data.json dist/stats.svg
       - name: Save it
         run: |
           git config user.name "github-actions[bot]"
