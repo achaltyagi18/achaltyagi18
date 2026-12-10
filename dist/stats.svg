@@ -55,7 +55,7 @@
   <rect x="620" y="72" width="110" height="56" rx="8" fill="#11151c" stroke="#21262d"/>
   <rect x="620" y="80" width="3" height="40" rx="1.5" fill="#f0b429"/>
   <text x="632" y="89" fill="#8b949e" font-size="8" letter-spacing="1">CURRENT STREAK</text>
-  <text x="632" y="110" fill="#e6edf3" font-size="19" font-weight="800">3d</text>
+  <text x="632" y="110" fill="#e6edf3" font-size="19" font-weight="800">0d</text>
   <text x="632" y="122" fill="#6e7681" font-size="8.5">keep it alive</text>
 </g>
 <g class="in" style="animation-delay:0.60s">
